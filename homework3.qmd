@@ -1,0 +1,440 @@
+---
+title: "Homework 3"
+subtitle: "RMI 4226 Risk and Insurance Data Analytics – Fall 2025"
+author: "Miguelangel Garcia"
+format:
+  html:
+    code-copy: true
+    toc: true
+    toc-title: "Contents"
+---
+
+**Objective:** This assignment aims to enhance your skills in data manipulation, specifically in reshaping data between long and wide formats, and in creating effective visualizations using `ggplot2`. By completing this exercise, you will learn to prepare data to answer specific questions and use appropriate graphs to communicate your findings.
+
+**Dataset:** We will be working with a dataset containing information about insurance company assets stored in "naic_asset.rta". This dataset includes the following variables: `COCODE` (company code), `COMPANY_NAME`, `COMPANY_TYPE_DESC` (company type), `CURRENT_YEAR` (asset value), `YEAR` (reporting year), and `LINE` (line of business). The `LINE` variable includes "Bonds", "CashHandDeposit", "Stocks_Com", and "Total".
+
+**Data Preparation and Reshaping:**
+
+1.  **Data Loading and Filtering:**
+    -   Load the `naic_asset.rta` dataset.
+    -   Select the following columns: `COCODE`, `COMPANY_NAME`, `COMPANY_TYPE_DESC`, `CURRENT_YEAR`, `YEAR`, and `LINE`.
+    -   Filter the data to retain only the rows where the `LINE` variable is either "Bonds", "CashHandDeposit", "Stocks_Com", or "Total".
+    -   Store the resulting data frame as `longdata`.
+
+```r
+library(tidyverse)
+```
+
+```
+── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.2.0
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+```
+
+```r
+load("naic_asset.rta")
+
+longdata <- MyData |>
+  select(
+    COCODE,
+    COMPANY_NAME,
+    COMPANY_TYPE_DESC,
+    CURRENT_YEAR,
+    YEAR,
+    LINE
+  ) |>
+  filter(
+    LINE %in% c("Bonds", "CashHandDeposit", "Stocks_Com", "Total")
+  )
+
+glimpse(longdata)
+```
+
+```
+Rows: 127,513
+Columns: 6
+$ COCODE            <dbl> 60003, 60003, 60003, 60003, 60011, 60011, 60011, 600…
+$ COMPANY_NAME      <chr> "Park Avenue Life Ins Co", "Park Avenue Life Ins Co"…
+$ COMPANY_TYPE_DESC <chr> "STOCK", "STOCK", "STOCK", "STOCK", "STOCK", "STOCK"…
+$ CURRENT_YEAR      <dbl> 49381892, 9889686, 50520, 66601699, 4894938, 105, 38…
+$ YEAR              <dbl> 1989, 1989, 1989, 1989, 1989, 1989, 1989, 1989, 1989…
+$ LINE              <chr> "Bonds", "Stocks_Com", "CashHandDeposit", "Total", "…
+```
+
+2.  **Pivoting to Wide Format:**
+    -   Transform the `longdata` from its current long format to a wide format.
+    -   Use the unique values in the `LINE` column ("Bonds", "CashHandDeposit", "Stocks_Com", "Total") as the names of the new columns (i.e., "Bonds", "CashHandDeposit", "Stocks_Com", and "Total").
+    -   Populate these new columns with the values from the `CURRENT_YEAR` column.
+    -   Retain all the other columns `COCODE`, `COMPANY_NAME`, `COMPANY_TYPE_DESC`, and `YEAR`.
+    -   Make sure all observations have a positive (non-zero) total assets (`Total`).
+    -   Store the resulting data frame as `widedata`.
+
+```r
+widedata <- longdata |>
+  pivot_wider(
+    names_from = LINE,
+    values_from = CURRENT_YEAR
+  ) |>
+  filter(Total > 0)
+
+widedata
+```
+
+```
+# A tibble: 38,305 × 8
+   COCODE COMPANY_NAME             COMPANY_TYPE_DESC  YEAR      Bonds Stocks_Com
+    <dbl> <chr>                    <chr>             <dbl>      <dbl>      <dbl>
+ 1  60003 Park Avenue Life Ins Co  STOCK              1989    4.94e 7    9889686
+ 2  60011 Abraham Lincoln Ins Co   STOCK              1989    4.89e 6        105
+ 3  60020 Gulf Natl Life Ins Co    STOCK              1989    1.96e 6    1625417
+ 4  60038 Acacia Life Ins Co       STOCK              1989    4.88e 8   87821247
+ 5  60046 Academy Life Ins Co      STOCK              1989    1.72e 8    6394088
+ 6  60054 Aetna Life Ins Co        STOCK              1989    1.50e10  191259530
+ 7  60097 All American Life Ins Co STOCK              1989    6.03e 8     358736
+ 8  60135 Alliance Life Ins Co     STOCK              1989    5.78e 6     225500
+ 9  60178 Allied Life Ins Co       STOCK              1989    9.81e 7      30151
+10  60186 Allstate Life Ins Co     STOCK              1989    7.35e 9  398910385
+# ℹ 38,295 more rows
+# ℹ 2 more variables: CashHandDeposit <dbl>, Total <dbl>
+```
+
+3.  **Creating Ratio Variables and Converting Data Types:**
+    -   Within `widedata`, calculate two new variables:
+        -   `bondRatio`: Compute this by dividing the values in the `Bonds` column by the corresponding values in the `Total` column.
+        -   `stockRatio`: Compute this by dividing the values in the `Stocks_Com` column by the corresponding values in the `Total` column.
+    -   Convert both the `YEAR` and `COMPANY_TYPE_DESC` columns into factors.
+
+```r
+widedata <- widedata |>
+  mutate(
+    bondRatio = Bonds / Total,
+    stockRatio = Stocks_Com / Total,
+    YEAR = factor(YEAR),
+    COMPANY_TYPE_DESC = factor(COMPANY_TYPE_DESC)
+  )
+
+widedata
+```
+
+```
+# A tibble: 38,305 × 10
+   COCODE COMPANY_NAME             COMPANY_TYPE_DESC YEAR       Bonds Stocks_Com
+    <dbl> <chr>                    <fct>             <fct>      <dbl>      <dbl>
+ 1  60003 Park Avenue Life Ins Co  STOCK             1989     4.94e 7    9889686
+ 2  60011 Abraham Lincoln Ins Co   STOCK             1989     4.89e 6        105
+ 3  60020 Gulf Natl Life Ins Co    STOCK             1989     1.96e 6    1625417
+ 4  60038 Acacia Life Ins Co       STOCK             1989     4.88e 8   87821247
+ 5  60046 Academy Life Ins Co      STOCK             1989     1.72e 8    6394088
+ 6  60054 Aetna Life Ins Co        STOCK             1989     1.50e10  191259530
+ 7  60097 All American Life Ins Co STOCK             1989     6.03e 8     358736
+ 8  60135 Alliance Life Ins Co     STOCK             1989     5.78e 6     225500
+ 9  60178 Allied Life Ins Co       STOCK             1989     9.81e 7      30151
+10  60186 Allstate Life Ins Co     STOCK             1989     7.35e 9  398910385
+# ℹ 38,295 more rows
+# ℹ 4 more variables: CashHandDeposit <dbl>, Total <dbl>, bondRatio <dbl>,
+#   stockRatio <dbl>
+```
+
+4.  **Pivoting back to Long Format:**
+    -   Transform the `widedata` back to a long format.
+    -   Combine all columns except `COCODE`, `YEAR`, `COMPANY_NAME`, and `COMPANY_TYPE_DESC` into two columns: a `name` column and a `value` column.
+    -   The `name` column should contain the original column names that were transformed (`Bonds`, `CashHandDeposit`, `Stocks_Com`, `Total`, `bondRatio`, `stockRatio`), and the `value` column should contain the corresponding values.
+    -   Store this reshaped data as `longdata`.
+
+```r
+longdata <- widedata |>
+  pivot_longer(
+    cols = -c(COCODE, YEAR, COMPANY_NAME, COMPANY_TYPE_DESC),
+    names_to = "name",
+    values_to = "value"
+  )
+
+longdata
+```
+
+```
+# A tibble: 229,830 × 6
+   COCODE COMPANY_NAME            COMPANY_TYPE_DESC YEAR  name             value
+    <dbl> <chr>                   <fct>             <fct> <chr>            <dbl>
+ 1  60003 Park Avenue Life Ins Co STOCK             1989  Bonds          4.94e+7
+ 2  60003 Park Avenue Life Ins Co STOCK             1989  Stocks_Com     9.89e+6
+ 3  60003 Park Avenue Life Ins Co STOCK             1989  CashHandDepos… 5.05e+4
+ 4  60003 Park Avenue Life Ins Co STOCK             1989  Total          6.66e+7
+ 5  60003 Park Avenue Life Ins Co STOCK             1989  bondRatio      7.41e-1
+ 6  60003 Park Avenue Life Ins Co STOCK             1989  stockRatio     1.48e-1
+ 7  60011 Abraham Lincoln Ins Co  STOCK             1989  Bonds          4.89e+6
+ 8  60011 Abraham Lincoln Ins Co  STOCK             1989  Stocks_Com     1.05e+2
+ 9  60011 Abraham Lincoln Ins Co  STOCK             1989  CashHandDepos… 3.90e+4
+10  60011 Abraham Lincoln Ins Co  STOCK             1989  Total          9.90e+6
+# ℹ 229,820 more rows
+```
+
+**Data Visualization:**
+
+5.  **Visualizing Total Asset Trends Over Time:**
+    -   Create a point chart visualizing the trend of total assets (`value`) over the years (`YEAR`).
+    -   Filter the `longdata` to include only the rows where `name` is equal to "Total".
+    -   Tilt the x-axis labels by 45 degrees for better readability.
+
+```r
+longdata |>
+  filter(name == "Total") |>
+  ggplot(aes(x = YEAR, y = value)) +
+  geom_point() +
+  labs(
+    title = "Total Assets Over Time",
+    x = "Year",
+    y = "Total Assets"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+```
+
+![](images/hw3-fig1.png){fig-align="center"}
+
+6.  **Comparing Total Asset Trends by Company Type:**
+    -   Enhance the point chart from the previous step by adding color to differentiate the trend of total assets across different company types (`COMPANY_TYPE_DESC`).
+    -   Keep the filter for total assets (`name` equal to "Total").
+    -   Tilt the x-axis labels by 45 degrees and move the legend to the bottom of the plot for better readability.
+
+```r
+longdata |>
+  filter(name == "Total") |>
+  ggplot(
+    aes(
+      x = YEAR,
+      y = value,
+      color = COMPANY_TYPE_DESC
+    )
+  ) +
+  geom_point() +
+  labs(
+    title = "Total Assets Over Time by Company Type",
+    x = "Year",
+    y = "Total Assets",
+    color = "Company Type"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    legend.position = "bottom"
+  )
+```
+
+![](images/hw3-fig2.png){fig-align="center"}
+
+7.  **Analyzing Total Asset Distribution Over Time:**
+    -   Create a box plot to visualize the distribution of total assets (`value`) for each year (`YEAR`).
+    -   Filter the `longdata` to include only the rows where `name` is equal to "Total".
+    -   Tilt the x-axis labels by 45 degrees.
+
+```r
+longdata |>
+  filter(name == "Total") |>
+  ggplot(aes(x = YEAR, y = value)) +
+  geom_boxplot() +
+  labs(
+    title = "Distribution of Total Assets by Year",
+    x = "Year",
+    y = "Total Assets"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+```
+
+![](images/hw3-fig3.png){fig-align="center"}
+
+8.  **Focusing on the Total Asset Distribution:**
+    -   Recreate the box plot from the previous step but this time add a `ylim()` function to zoom into the distribution, setting the y-axis limits to range from 0 to 10^8^.
+
+```r
+longdata |>
+  filter(name == "Total") |>
+  ggplot(aes(x = YEAR, y = value)) +
+  geom_boxplot() +
+  ylim(0, 10^8) +
+  labs(
+    title = "Distribution of Total Assets by Year",
+    x = "Year",
+    y = "Total Assets"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+```
+
+```
+Warning: Removed 16708 rows containing non-finite outside the scale range
+(`stat_boxplot()`).
+```
+
+![](images/hw3-fig4.png){fig-align="center"}
+
+9.  **Analyzing Bond Ratio Distribution by Company Type:**
+    -   Create a box plot to show the distribution of the `bondRatio` for each year (`YEAR`), coloring the boxes based on `COMPANY_TYPE_DESC`.
+    -   Filter `longdata` to include only rows where the `name` variable is "bondRatio".
+    -   Set the y-axis limits from 0 to 1, and tilt x-axis labels by 45 degrees.
+    -   Move the legend to the bottom of the plot for better readability.
+
+```r
+longdata |>
+  filter(name == "bondRatio") |>
+  ggplot(
+    aes(
+      x = YEAR,
+      y = value,
+      fill = COMPANY_TYPE_DESC
+    )
+  ) +
+  geom_boxplot() +
+  ylim(0, 1) +
+  labs(
+    title = "Bond Ratio Distribution by Company Type",
+    x = "Year",
+    y = "Bond Ratio",
+    fill = "Company Type"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    legend.position = "bottom"
+  )
+```
+
+```
+Warning: Removed 16 rows containing non-finite outside the scale range
+(`stat_boxplot()`).
+```
+
+![](images/hw3-fig5.png){fig-align="center"}
+
+10. **Comparing Bond and Stock Ratio Distributions by Company Type:**
+    -   Create a faceted box plot to compare the distribution of `bondRatio` and `stockRatio` over the years, across different company types.
+    -   Filter `longdata` to include only rows where the `name` variable is either "bondRatio" or "stockRatio".
+    -   Set the y-axis limits from 0 to 1. Tilt x-axis labels by 45 degrees.
+    -   Facet the plot by both the `name` column (to distinguish between bond ratio and stock ratio) and the `COMPANY_TYPE_DESC` column.
+    -   Move the legend to the bottom of the plot for better readability.
+
+```r
+longdata |>
+  filter(name %in% c("bondRatio", "stockRatio")) |>
+  ggplot(
+    aes(
+      x = YEAR,
+      y = value,
+      fill = COMPANY_TYPE_DESC
+    )
+  ) +
+  geom_boxplot() +
+  ylim(0, 1) +
+  facet_grid(name ~ COMPANY_TYPE_DESC) +
+  labs(
+    title = "Bond and Stock Ratio Distributions by Company Type",
+    x = "Year",
+    y = "Ratio",
+    fill = "Company Type"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    legend.position = "bottom"
+  )
+```
+
+```
+Warning: Removed 31 rows containing non-finite outside the scale range
+(`stat_boxplot()`).
+```
+
+![](images/hw3-fig6.png){fig-align="center"}
+
+11. **Visualizing Average Bond and Stock Ratios with Stacked Bars:**
+    -   Filter `longdata` to include only "bondRatio" and "stockRatio".
+    -   Transform the data into a wide format with `bondRatio` and `stockRatio` as separate columns
+    -   Group the data by `YEAR` and `COMPANY_TYPE_DESC` and calculate the mean of `bondRatio` and `stockRatio` for each group.
+    -   Transform the data back to long format, with the mean `bondRatio` and `stockRatio` values in a single `value` column, and the type of ratio in a `name` column.
+    -   Create a stacked bar chart showing the average `bondRatio` and `stockRatio` over time for each company type.
+    -   Use `YEAR` as the x-axis and the `value` as the y-axis.
+    -   Color the bars based on the `name` (bond ratio vs. stock ratio).
+    -   Facet the plot by `COMPANY_TYPE_DESC`.
+    -   Tilt x-axis labels by 45 degrees and position the legend at the bottom.
+    -   Set y-axis limits from 0 to 1.
+    -   Add an appropriate title and labels for the x and y axis.
+
+```r
+ratio_means <- longdata |>
+  filter(name %in% c("bondRatio", "stockRatio")) |>
+  pivot_wider(
+    names_from = name,
+    values_from = value
+  ) |>
+  group_by(YEAR, COMPANY_TYPE_DESC) |>
+  summarise(
+    bondRatio = mean(bondRatio, na.rm = TRUE),
+    stockRatio = mean(stockRatio, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  pivot_longer(
+    cols = c(bondRatio, stockRatio),
+    names_to = "name",
+    values_to = "value"
+  )
+
+ratio_means
+```
+
+```
+# A tibble: 136 × 4
+   YEAR  COMPANY_TYPE_DESC name        value
+   <fct> <fct>             <chr>       <dbl>
+ 1 1989  MUTUAL            bondRatio  0.530 
+ 2 1989  MUTUAL            stockRatio 0.0518
+ 3 1989  STOCK             bondRatio  0.449 
+ 4 1989  STOCK             stockRatio 0.0573
+ 5 1990  MUTUAL            bondRatio  0.545 
+ 6 1990  MUTUAL            stockRatio 0.0473
+ 7 1990  STOCK             bondRatio  0.476 
+ 8 1990  STOCK             stockRatio 0.0542
+ 9 1991  MUTUAL            bondRatio  0.575 
+10 1991  MUTUAL            stockRatio 0.0430
+# ℹ 126 more rows
+```
+
+```r
+ratio_means |>
+  ggplot(
+    aes(
+      x = YEAR,
+      y = value,
+      fill = name
+    )
+  ) +
+  geom_col() +
+  facet_wrap(~ COMPANY_TYPE_DESC) +
+  ylim(0, 1) +
+  labs(
+    title = "Average Bond and Stock Ratios Over Time by Company Type",
+    x = "Year",
+    y = "Average Ratio",
+    fill = "Ratio"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    legend.position = "bottom"
+  )
+```
+
+![](images/hw3-fig7.png){fig-align="center"}
+
+12. Briefly describe what you found going through these steps to visualize the data.
+
+The visualizations show that total assets vary substantially across insurance companies and over time. The total asset distributions are highly right-skewed because some companies have much larger asset values than others. Limiting the y-axis makes it easier to see the distribution among companies with smaller asset values.
+
+The bond and stock ratio plots also show differences in how insurance companies allocate their assets. Bonds generally represent a much larger proportion of total assets than common stocks. The graphs indicate that these asset allocation patterns can differ by company type and can change over time. Overall, bonds appear to be a more important asset category than common stocks for the insurance companies in the dataset.
+

@@ -1,0 +1,12 @@
+---
+title: "About Me"
+toc: false
+---
+
+![](images/profile.jpg){width=220px fig-align="left" style="border-radius:50%; object-fit:cover"}
+
+Hi, I'm **Miguelangel (Miguel) Garcia**, a junior at the University of South Florida's Muma College of Business, double-majoring in **Finance** and **Risk Management & Insurance**. Originally from Fort Lauderdale, I now call Tampa home and plan to start my career in the Tampa Bay area.
+
+Outside the classroom, I serve as Director of Fundraising & Revenue for SHPE USF, am a member of Gamma Iota Sigma and Phi Chi Theta, and work part-time as a Leasing Consultant at Station 42. I'm interested in financial analysis, risk, and insurance, and I'm currently pursuing 2027 internship opportunities.
+
+[Connect with me on LinkedIn](https://www.linkedin.com/in/miguelgarcia5){.btn .btn-primary}

@@ -1,0 +1,8 @@
+---
+title: "Homework"
+toc: false
+---
+
+| Assignment | Course | Topics |
+|---|---|---|
+| [Homework 3](homework3.qmd) | RMI 4226 Risk and Insurance Data Analytics | Reshaping NAIC insurer asset data (long ↔ wide) with `tidyr` and visualizing asset trends and bond/stock ratios with `ggplot2` |

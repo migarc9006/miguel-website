@@ -1,0 +1,17 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "Miguelangel Garcia"
+  navbar:
+    left:
+      - href: index.qmd
+        text: About
+      - href: homework.qmd
+        text: Homework
+
+format:
+  html:
+    theme: cosmo
+    toc: true
